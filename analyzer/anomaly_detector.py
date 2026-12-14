@@ -142,7 +142,7 @@ def main():
 
                     ranked.sort(reverse=True)
                     for score, pid, name, rate, sens_ratio, entropy in ranked[:5]:
-                        flag = "ANOMALI (TARAMA)" if (score > 6.5 and sens_ratio > 0.4) else "Normal"
+                        flag = "ANOMALI (TARAMA)" if (score > 15.0 and rate >= 10.0 and sens_ratio > 0.4 and entropy >= 3.5) else "Normal"
                         print(f"{pid:<7} {name:<16} {rate:<9.2f} {sens_ratio:<9.2f} {entropy:<9.2f} {score:<8.2f} {flag}")
                     if ranked:
                         print("-" * 74)

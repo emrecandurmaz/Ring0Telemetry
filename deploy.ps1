@@ -4,9 +4,14 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$dir = Split-Path -Parent $MyCommand.Path
+$dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $sys = Join-Path $dir "Ring0Telemetry.sys"
 $cer = Join-Path $dir "Ring0TelemetryTest.cer"
+
+if (-not (Test-Path $sys)) {
+    $sys = Join-Path $dir "driver\build\x64\Release\Ring0Telemetry.sys"
+    $cer = Join-Path $dir "driver\build\x64\Release\Ring0TelemetryTest.cer"
+}
 
 if ($Action -eq "Install") {
     Import-Certificate -FilePath $cer -CertStoreLocation "Cert:\LocalMachine\Root" | Out-Null
