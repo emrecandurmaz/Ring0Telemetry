@@ -1,0 +1,47 @@
+name: Build and Sign Ring0Telemetry Driver
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: NuGet/setup-nuget@v2
+
+      - name: Restore WDK NuGet Packages
+        run: nuget restore .\packages.config -PackagesDirectory .\packages\
+
+      - name: Build Kernel Driver (x64 Release)
+        run: msbuild .\driver\Ring0Telemetry.vcxproj /p:Configuration=Release /p:Platform=x64
+
+      - name: Test-Sign Driver (.sys)
+        shell: pwsh
+        run: |
+          $sysPath = "driver\build\x64\Release\Ring0Telemetry.sys"
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Ring0Telemetry Test Cert" -KeyUsage DigitalSignature -KeyAlgorithm RSA -KeyLength 2048 -CertStoreLocation "Cert:\CurrentUser\My"
+          $pwd = ConvertTo-SecureString -String "Ring0TestPass" -Force -AsPlainText
+          Export-PfxCertificate -Cert $cert -FilePath "driver\build\x64\Release\Ring0TelemetryTest.pfx" -Password $pwd | Out-Null
+          Export-Certificate -Cert $cert -FilePath "driver\build\x64\Release\Ring0TelemetryTest.cer" | Out-Null
+
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
+          & $signtool.FullName sign /fd SHA256 /f "driver\build\x64\Release\Ring0TelemetryTest.pfx" /p "Ring0TestPass" $sysPath
+
+      - name: Upload Driver Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ring0Telemetry-x64
+          path: |
+            driver\build\x64\Release\Ring0Telemetry.sys
+            driver\build\x64\Release\Ring0TelemetryTest.cer
+            analyzer\anomaly_detector.py
+            deploy.ps1

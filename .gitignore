@@ -1,0 +1,8 @@
+packages/
+driver/build/
+*.user
+*.suo
+*.pfx
+*.cer
+telemetry_events.csv
+__pycache__/
